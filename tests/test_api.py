@@ -105,3 +105,9 @@ def test_metrics_are_not_fabricated(client):
     response = client.get('/model/info')
     assert response.json()['metrics'] == {}
     assert response.json()['training_samples'] == 0
+
+
+def test_dashboard_serves(client):
+    assert client.get('/').status_code == 200
+    assert 'AegisML' in client.get('/').text
+    assert client.get('/assets/app.js').status_code == 200

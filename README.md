@@ -29,7 +29,7 @@ make test
 make run-api
 ```
 
-Open http://localhost:8000/docs and use a synthetic example. Training defaults to local MLflow tracking in `mlruns/`; override `MLFLOW_TRACKING_URI` for your own server. The API loads the exact paths produced by training and reports recorded validation metadata, not fixed numbers. The test set is not used during hyperparameter selection.
+Open http://localhost:8000/ for the inference workspace, or http://localhost:8000/docs for the API. Training defaults to local MLflow tracking in `mlruns/`; override `MLFLOW_TRACKING_URI` for your own server. The API loads the exact paths produced by training and reports recorded validation metadata, not fixed numbers. The test set is not used during hyperparameter selection.
 
 | Endpoint | Purpose |
 |---|---|
@@ -54,3 +54,5 @@ The image is a reproducible **demo**. Do not serve real customer data without au
 Metric values are generated when the pipeline runs and stored in `models/xgboost_model.metrics.json`. Do not claim a fixed AUC on resumes unless a completed experiment with data provenance verifies it. SMOTE affects training data only; test data retains its original distribution. The probability is not calibrated to real-world churn. The API returns the six trained feature fields; additional accepted fields are retained for compatibility and are not used by the fitted pipeline.
 
 [Portfolio](https://hasnainchavhan.github.io/).
+
+The root web interface calls the same trained-model endpoints and reports measured metadata. No mocked model results are used in the UI.
