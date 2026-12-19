@@ -13,10 +13,10 @@ from typing import Optional
 import joblib
 import numpy as np
 import pandas as pd
-import shap
 from fastapi import FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from .schemas import (
     CustomerFeatures,
@@ -175,3 +175,12 @@ async def predict_batch(request: BatchPredictionRequest):
         high_risk_count=high_risk,
         processing_time_ms=total_time,
     )
+
+
+static_dir = Path(__file__).resolve().parent / "static"
+app.mount("/assets", StaticFiles(directory=static_dir), name="assets")
+
+
+@app.get("/", include_in_schema=False)
+def home():
+    return FileResponse(static_dir / "index.html")
