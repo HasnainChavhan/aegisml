@@ -3,6 +3,9 @@ Customer Churn Prediction API - FastAPI Application
 Provides REST endpoints for single and batch predictions with model explainability.
 """
 import logging
+import json
+import os
+from pathlib import Path
 import time
 import uuid
 from contextlib import asynccontextmanager
@@ -36,12 +39,15 @@ async def lifespan(app: FastAPI):
     """Load model artifacts on startup."""
     logger.info("Loading model artifacts...")
     try:
-        model_artifacts["model"] = joblib.load("models/churn_model.pkl")
-        model_artifacts["pipeline"] = joblib.load("models/feature_pipeline.pkl")
-        model_artifacts["explainer"] = shap.TreeExplainer(model_artifacts["model"])
+        model_artifacts["model"] = joblib.load("models/xgboost_model.joblib")
+        model_artifacts["pipeline"] = joblib.load("models/feature_pipeline.joblib")
+        metrics_path = Path("models/xgboost_model.metrics.json")
+        if metrics_path.exists():
+            model_artifacts["metadata"] = json.loads(metrics_path.read_text())
         logger.info("Model artifacts loaded successfully.")
-    except FileNotFoundError:
-        logger.warning("Model artifacts not found. Run training first: make train")
+    except (FileNotFoundError, ValueError, OSError):
+        model_artifacts.clear()
+        logger.warning("Model artifacts not available. Run make data features train.")
     yield
     model_artifacts.clear()
 
@@ -55,8 +61,8 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=[origin.strip() for origin in os.getenv("CORS_ORIGINS", "").split(",") if origin.strip()],
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -93,7 +99,7 @@ def _predict_single(features: CustomerFeatures) -> dict:
 @app.get("/health", response_model=HealthResponse, tags=["System"])
 async def health_check():
     """Health check endpoint."""
-    model_loaded = "model" in model_artifacts
+    model_loaded = "model" in model_artifacts and "pipeline" in model_artifacts
     return HealthResponse(
         status="healthy" if model_loaded else "degraded",
         model_loaded=model_loaded,
@@ -104,24 +110,15 @@ async def health_check():
 @app.get("/model/info", response_model=ModelInfoResponse, tags=["Model"])
 async def model_info():
     """Return model metadata and performance metrics."""
+    metadata = model_artifacts.get("metadata", {})
     return ModelInfoResponse(
         model_name="XGBoost Churn Classifier",
         model_version="1.0.0",
         framework="XGBoost",
-        features=[
-            "tenure", "monthly_charges", "total_charges", "contract_type",
-            "internet_service", "tech_support", "online_security",
-            "payment_method", "senior_citizen", "partner", "dependents",
-        ],
-        metrics={
-            "auc_roc": 0.88,
-            "f1_score": 0.79,
-            "precision": 0.82,
-            "recall": 0.76,
-            "accuracy": 0.84,
-        },
-        training_samples=10000,
-        description="XGBoost model trained with Optuna HPO and SMOTE resampling. Tracked via MLflow.",
+        features=["tenure", "monthly_charges", "total_charges", "contract_type", "internet_service", "tech_support"],
+        metrics=metadata.get("metrics", {}),
+        training_samples=metadata.get("training_samples", 0),
+        description="Synthetic-data experiment. Empty metrics indicate no verified training metadata.",
     )
 
 
@@ -143,7 +140,7 @@ async def predict(customer: CustomerFeatures):
         raise
     except Exception as e:
         logger.error(f"Prediction error: {e}")
-        raise HTTPException(status_code=500, detail=f"Prediction failed: {str(e)}")
+        raise HTTPException(status_code=500, detail="Prediction failed") from None
 
 
 @app.post("/predict/batch", response_model=BatchPredictionResponse, tags=["Prediction"])
@@ -163,8 +160,11 @@ async def predict_batch(request: BatchPredictionRequest):
             result["customer_id"] = f"cust_{uuid.uuid4().hex[:8]}"
             result["processing_time_ms"] = 0.0
             predictions.append(PredictionResponse(**result))
-        except Exception as e:
-            logger.error(f"Error on customer {i}: {e}")
+        except HTTPException:
+            raise
+        except Exception:
+            logger.exception("Batch inference failed at index %s", i)
+            raise HTTPException(status_code=500, detail="Batch prediction failed") from None
 
     total_time = round((time.time() - start_time) * 1000, 2)
     high_risk = sum(1 for p in predictions if p.risk_level == "HIGH")

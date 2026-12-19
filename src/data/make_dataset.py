@@ -1,47 +1,43 @@
-import os
+"""Generate deterministic fictional churn records for reproducible experiments."""
 import pandas as pd
 import numpy as np
-from pathlib import Path
 import yaml
+from pathlib import Path
+
+
+def generate_churn_dataset(n_samples: int = 1000, random_state: int = 42) -> pd.DataFrame:
+    if n_samples < 1:
+        raise ValueError("n_samples must be positive")
+    rng = np.random.default_rng(random_state)
+    df = pd.DataFrame({
+        "tenure": rng.integers(1, 72, n_samples),
+        "monthly_charges": np.round(rng.uniform(20., 120., n_samples), 2),
+        "contract_type": rng.choice(["Month-to-month", "One year", "Two year"], n_samples),
+        "internet_service": rng.choice(["DSL", "Fiber optic", "No"], n_samples),
+        "tech_support": rng.choice(["Yes", "No"], n_samples),
+        "online_security": rng.choice(["Yes", "No"], n_samples),
+        "payment_method": rng.choice(["Electronic check", "Credit card (automatic)", "Bank transfer (automatic)", "Mailed check"], n_samples),
+        "senior_citizen": rng.integers(0, 2, n_samples),
+        "partner": rng.choice(["Yes", "No"], n_samples),
+        "dependents": rng.choice(["Yes", "No"], n_samples),
+    })
+    df["total_charges"] = np.round(df["tenure"] * df["monthly_charges"] * rng.uniform(.9, 1.1, n_samples), 2)
+    probability = (.05 + .30 * (df["contract_type"] == "Month-to-month")
+                   + .20 * (df["tenure"] < 12) + .15 * (df["monthly_charges"] > 80)
+                   + .10 * (df["tech_support"] == "No"))
+    df["churn"] = rng.binomial(1, np.clip(probability, 0, 1))
+    return df
+
 
 def main():
-    # Load config
-    config_path = Path("config/config.yaml")
-    if config_path.exists():
-        with open(config_path, 'r') as f:
-            config = yaml.safe_load(f)
-    else:
-        config = {"data": {"raw_path": "data/raw/churn_data.csv", "random_state": 42}}
+    config = yaml.safe_load(Path("config/config.yaml").read_text())
+    data = config["data"]
+    df = generate_churn_dataset(random_state=data["random_state"])
+    output = Path(data["raw_path"])
+    output.parent.mkdir(parents=True, exist_ok=True)
+    df.to_csv(output, index=False)
+    print(f"Generated {len(df)} synthetic records at {output}")
 
-    np.random.seed(config["data"].get("random_state", 42))
-    
-    n_samples = 1000
-    
-    data = {
-        "tenure": np.random.randint(1, 72, n_samples),
-        "monthly_charges": np.round(np.random.uniform(20.0, 120.0, n_samples), 2),
-        "contract_type": np.random.choice(["Month-to-month", "One year", "Two year"], n_samples),
-        "internet_service": np.random.choice(["DSL", "Fiber optic", "No"], n_samples),
-        "tech_support": np.random.choice(["Yes", "No", "No internet service"], n_samples)
-    }
-    
-    df = pd.DataFrame(data)
-    df["total_charges"] = np.round(df["tenure"] * df["monthly_charges"] * np.random.uniform(0.9, 1.1, n_samples), 2)
-    
-    # Generate target based on features (higher churn for month-to-month, short tenure)
-    churn_prob = np.zeros(n_samples)
-    churn_prob += np.where(df["contract_type"] == "Month-to-month", 0.4, 0.0)
-    churn_prob += np.where(df["tenure"] < 12, 0.3, 0.0)
-    churn_prob += np.where(df["monthly_charges"] > 80, 0.2, 0.0)
-    churn_prob += np.where(df["tech_support"] == "No", 0.1, 0.0)
-    
-    churn_prob = np.clip(churn_prob, 0, 1)
-    df["churn"] = np.random.binomial(1, churn_prob)
-    
-    output_path = Path(config["data"]["raw_path"])
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    df.to_csv(output_path, index=False)
-    print(f"Dataset generated and saved to {output_path}")
 
 if __name__ == "__main__":
     main()

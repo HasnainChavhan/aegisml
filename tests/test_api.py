@@ -27,6 +27,7 @@ def client(mock_model, mock_pipeline):
     with patch.dict("src.api.main.model_artifacts", {
         "model": mock_model,
         "pipeline": mock_pipeline,
+        "metadata": {"metrics": {"auc_roc": 0.81}, "training_samples": 800},
     }):
         from src.api.main import app
         yield TestClient(app)
@@ -95,4 +96,12 @@ def test_predict_batch(client):
 def test_predict_batch_too_large(client):
     request = {"customers": [VALID_CUSTOMER] * 1001}
     response = client.post("/predict/batch", json=request)
-    assert response.status_code == 400
+    assert response.status_code == 422
+
+
+def test_metrics_are_not_fabricated(client):
+    from src.api.main import model_artifacts
+    model_artifacts.pop('metadata', None)
+    response = client.get('/model/info')
+    assert response.json()['metrics'] == {}
+    assert response.json()['training_samples'] == 0

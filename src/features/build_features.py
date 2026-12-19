@@ -31,7 +31,7 @@ def main():
 
     categorical_transformer = Pipeline(steps=[
         ('imputer', SimpleImputer(strategy='constant', fill_value='missing')),
-        ('onehot', OneHotEncoder(handle_unknown='ignore'))
+        ('onehot', OneHotEncoder(handle_unknown='ignore', sparse_output=False))
     ])
 
     preprocessor = ColumnTransformer(
@@ -44,13 +44,17 @@ def main():
     y = df["churn"]
     
     X_train, X_test, y_train, y_test = train_test_split(
-        X, y, test_size=config["data"]["test_size"], random_state=config["data"]["random_state"]
+        X, y, test_size=config["data"]["test_size"], random_state=config["data"]["random_state"], stratify=y
+    )
+    X_train, X_val, y_train, y_val = train_test_split(
+        X_train, y_train, test_size=0.25, random_state=config["data"]["random_state"], stratify=y_train
     )
     
     preprocessor.fit(X_train)
     
     X_train_processed = preprocessor.transform(X_train)
     X_test_processed = preprocessor.transform(X_test)
+    X_val_processed = preprocessor.transform(X_val)
     
     # Save processed data (optional, useful for debugging)
     processed_dir = Path(config["data"]["processed_path"]).parent
@@ -59,6 +63,8 @@ def main():
     y_train.to_csv(processed_dir / "y_train.csv", index=False)
     pd.DataFrame(X_test_processed).to_csv(processed_dir / "X_test.csv", index=False)
     y_test.to_csv(processed_dir / "y_test.csv", index=False)
+    pd.DataFrame(X_val_processed).to_csv(processed_dir / "X_val.csv", index=False)
+    y_val.to_csv(processed_dir / "y_val.csv", index=False)
     
     # Save pipeline
     pipeline_path = Path(config["features"]["pipeline_path"])

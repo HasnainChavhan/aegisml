@@ -13,8 +13,8 @@ logger = logging.getLogger(__name__)
 class ChurnPredictor:
     """Loads trained model and pipeline for inference with SHAP explanation."""
 
-    def __init__(self, model_path: str = "models/churn_model.pkl",
-                 pipeline_path: str = "models/feature_pipeline.pkl"):
+    def __init__(self, model_path: str = "models/xgboost_model.joblib",
+                 pipeline_path: str = "models/feature_pipeline.joblib"):
         self.model_path = Path(model_path)
         self.pipeline_path = Path(pipeline_path)
         self.model = None
