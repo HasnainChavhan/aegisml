@@ -2,6 +2,12 @@
 
 A portfolio engineering project that trains an XGBoost classifier on **fictional, generated** customer records. The model learns the synthetic data generator, not verified real-world purchasing behavior. It is not a production customer decision system.
 
+## Live interactive workspace
+
+[Launch AegisML](https://aegisml-churn.onrender.com/) · [OpenAPI documentation](https://aegisml-churn.onrender.com/docs)
+
+Hosted verification: sample inference completed and model metadata displayed a held-out synthetic test ROC AUC of 0.730, F1 of 0.563, accuracy of 0.720 and 800 training records. These are measured synthetic-data results, not real-world validation. Free hosting may have a cold start.
+
 ## Architecture
 
 ```mermaid
