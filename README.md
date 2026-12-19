@@ -1,6 +1,8 @@
 # AegisML — Reproducible MLOps & Churn Modeling
 
-**Portfolio scope:** Live synthetic-data inference workspace; not a real-world customer decision system.
+An end-to-end XGBoost workflow for synthetic customer churn, with reproducible data generation, stratified model evaluation, Optuna tuning, MLflow tracking, and a FastAPI inference dashboard.
+
+**Current status:** Live synthetic-data inference workspace; not a real-world customer decision system.
 
 [Deployment and verification map](https://github.com/HasnainChavhan/HasnainChavhan.github.io/blob/main/docs/DEPLOYMENT_STATUS.md)
 
