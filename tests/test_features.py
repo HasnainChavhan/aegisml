@@ -11,6 +11,7 @@ def test_data_generation():
     assert Path("data/raw/churn_data.csv").exists()
 
 def test_feature_building():
+    make_dataset_main()
     build_features_main()
     assert Path("models/feature_pipeline.joblib").exists()
     assert Path("data/processed/X_train.csv").exists()
