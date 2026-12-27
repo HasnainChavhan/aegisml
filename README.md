@@ -50,6 +50,8 @@ Open http://localhost:8000/ for the inference workspace, or http://localhost:800
 | POST /predict | One fictional customer inference |
 | POST /predict/batch | Bounded batch of up to 1,000 examples |
 
+Both prediction endpoints accept `"Yes"` or `"No"` for `tech_support`, the two values in the synthetic training data. Use `"internet_service": "No"` to indicate no internet access. An unsupported `tech_support` value returns HTTP 422 before inference. For a batch, the error identifies the invalid customer by its zero-based index and the entire batch is rejected.
+
 ## Deployment
 
 The Docker build installs dependencies, trains using only generated data, and packages the resulting model artifacts. Run:

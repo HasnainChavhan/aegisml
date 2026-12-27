@@ -1,5 +1,5 @@
 """Pydantic v2 schemas for Customer Churn Prediction API."""
-from typing import Optional, List, Dict
+from typing import Dict, List, Literal, Optional
 from pydantic import BaseModel, Field, field_validator
 
 
@@ -10,7 +10,7 @@ class CustomerFeatures(BaseModel):
     total_charges: float = Field(..., ge=0, description="Total charges in USD", example=1572.0)
     contract_type: str = Field(..., description="Contract type", example="Month-to-month")
     internet_service: str = Field(..., description="Internet service type", example="Fiber optic")
-    tech_support: str = Field(..., description="Has tech support", example="No")
+    tech_support: Literal["No", "Yes"] = Field(..., description="Has tech support", example="No")
     online_security: str = Field(..., description="Has online security", example="No")
     payment_method: str = Field(..., description="Payment method", example="Electronic check")
     senior_citizen: int = Field(..., ge=0, le=1, description="Is senior citizen (0/1)", example=0)
