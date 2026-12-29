@@ -83,8 +83,24 @@ def test_predict_invalid_contract(client):
     assert response.status_code == 422  # Validation error
 
 
+@pytest.mark.parametrize("value", ["No internet service", "Unknown", ""])
+def test_predict_rejects_unsupported_tech_support(client, mock_pipeline, value):
+    response = client.post("/predict", json={**VALID_CUSTOMER, "tech_support": value})
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["loc"] == ["body", "tech_support"]
+    mock_pipeline.transform.assert_not_called()
+
+
+def test_invalid_tech_support_rejects_entire_batch_before_inference(client, mock_pipeline):
+    invalid = {**VALID_CUSTOMER, "tech_support": "No internet service"}
+    response = client.post("/predict/batch", json={"customers": [VALID_CUSTOMER, invalid]})
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["loc"] == ["body", "customers", 1, "tech_support"]
+    mock_pipeline.transform.assert_not_called()
+
+
 def test_predict_batch(client):
-    request = {"customers": [VALID_CUSTOMER, VALID_CUSTOMER]}
+    request = {"customers": [VALID_CUSTOMER, {**VALID_CUSTOMER, "tech_support": "Yes"}]}
     response = client.post("/predict/batch", json=request)
     assert response.status_code == 200
     data = response.json()
