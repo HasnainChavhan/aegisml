@@ -18,7 +18,7 @@ const form=byId("predict");
 form.addEventListener("submit",async event=>{
  event.preventDefault();byId("run").disabled=true;byId("run").textContent="Running…";byId("score-block").hidden=true;byId("result").textContent="Processing fictional profile…";
  const f=Object.fromEntries(new FormData(form));
- const payload={...f,tenure:Number(f.tenure),monthly_charges:Number(f.monthly_charges),total_charges:Number(f.total_charges),online_security:"No",payment_method:"Electronic check",senior_citizen:0,partner:"No",dependents:"No"};
+ const payload={...f,tenure:Number(f.tenure),monthly_charges:Number(f.monthly_charges),total_charges:Number(f.total_charges)};
  try{
   const response=await fetch("/predict",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
   if(!response.ok)throw Error("Inference failed. Check the profile and retry.");

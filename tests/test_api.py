@@ -33,13 +33,17 @@ def client(mock_model, mock_pipeline):
         yield TestClient(app)
 
 
-VALID_CUSTOMER = {
+MODEL_INPUT = {
     "tenure": 24,
     "monthly_charges": 65.5,
     "total_charges": 1572.0,
     "contract_type": "Month-to-month",
     "internet_service": "Fiber optic",
     "tech_support": "No",
+}
+
+VALID_CUSTOMER = {
+    **MODEL_INPUT,
     "online_security": "No",
     "payment_method": "Electronic check",
     "senior_citizen": 0,
@@ -74,6 +78,34 @@ def test_predict_single_valid(client):
     assert "risk_level" in data
     assert data["risk_level"] in ["LOW", "MEDIUM", "HIGH"]
     assert 0.0 <= data["churn_probability"] <= 1.0
+
+
+def test_only_model_features_are_required(client):
+    features = client.get("/model/info").json()["features"]
+    schema = client.get("/openapi.json").json()["components"]["schemas"]["CustomerFeatures"]
+    assert set(schema["required"]) == set(features) == set(MODEL_INPUT)
+
+
+def test_predict_with_only_model_features(client):
+    response = client.post("/predict", json=MODEL_INPUT)
+    assert response.status_code == 200
+    assert response.json()["churn_probability"] == 0.7
+
+
+def test_mixed_batch_uses_same_features_for_minimal_and_legacy_inputs(client, mock_pipeline):
+    response = client.post("/predict/batch", json={"customers": [MODEL_INPUT, VALID_CUSTOMER]})
+    assert response.status_code == 200
+    assert response.json()["total_customers"] == 2
+    assert mock_pipeline.transform.call_count == 2
+    for call in mock_pipeline.transform.call_args_list:
+        assert call.args[0].to_dict(orient="records") == [MODEL_INPUT]
+
+
+def test_optional_senior_citizen_still_validated_when_supplied(client, mock_pipeline):
+    response = client.post("/predict", json={**MODEL_INPUT, "senior_citizen": 2})
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["loc"] == ["body", "senior_citizen"]
+    mock_pipeline.transform.assert_not_called()
 
 
 def test_predict_invalid_contract(client):

@@ -30,6 +30,11 @@ from .schemas import (
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
+MODEL_FEATURES = [
+    "tenure", "monthly_charges", "total_charges",
+    "contract_type", "internet_service", "tech_support",
+]
+
 # Global model and pipeline storage
 model_artifacts = {}
 
@@ -76,7 +81,7 @@ def _predict_single(features: CustomerFeatures) -> dict:
             detail="Model not loaded. Run training first.",
         )
 
-    data = pd.DataFrame([features.model_dump()])
+    data = pd.DataFrame([features.model_dump()], columns=MODEL_FEATURES)
     X_transformed = model_artifacts["pipeline"].transform(data)
     proba = model_artifacts["model"].predict_proba(X_transformed)[0][1]
     prediction = bool(proba >= 0.5)
@@ -115,7 +120,7 @@ async def model_info():
         model_name="XGBoost Churn Classifier",
         model_version="1.0.0",
         framework="XGBoost",
-        features=["tenure", "monthly_charges", "total_charges", "contract_type", "internet_service", "tech_support"],
+        features=MODEL_FEATURES,
         metrics=metadata.get("metrics", {}),
         training_samples=metadata.get("training_samples", 0),
         description="Synthetic-data experiment. Empty metrics indicate no verified training metadata.",
