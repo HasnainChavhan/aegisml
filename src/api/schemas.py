@@ -11,11 +11,13 @@ class CustomerFeatures(BaseModel):
     contract_type: str = Field(..., description="Contract type", example="Month-to-month")
     internet_service: str = Field(..., description="Internet service type", example="Fiber optic")
     tech_support: Literal["No", "Yes"] = Field(..., description="Has tech support", example="No")
-    online_security: str = Field(..., description="Has online security", example="No")
-    payment_method: str = Field(..., description="Payment method", example="Electronic check")
-    senior_citizen: int = Field(..., ge=0, le=1, description="Is senior citizen (0/1)", example=0)
-    partner: str = Field(..., description="Has partner (Yes/No)", example="Yes")
-    dependents: str = Field(..., description="Has dependents (Yes/No)", example="No")
+
+    # Accepted for older clients and excluded from inference.
+    online_security: Optional[str] = Field(None, description="Has online security", example="No")
+    payment_method: Optional[str] = Field(None, description="Payment method", example="Electronic check")
+    senior_citizen: Optional[int] = Field(None, ge=0, le=1, description="Is senior citizen (0/1)", example=0)
+    partner: Optional[str] = Field(None, description="Has partner (Yes/No)", example="Yes")
+    dependents: Optional[str] = Field(None, description="Has dependents (Yes/No)", example="No")
 
     @field_validator("contract_type")
     @classmethod
@@ -36,9 +38,7 @@ class CustomerFeatures(BaseModel):
     model_config = {"json_schema_extra": {"example": {
         "tenure": 24, "monthly_charges": 65.5, "total_charges": 1572.0,
         "contract_type": "Month-to-month", "internet_service": "Fiber optic",
-        "tech_support": "No", "online_security": "No",
-        "payment_method": "Electronic check", "senior_citizen": 0,
-        "partner": "Yes", "dependents": "No",
+        "tech_support": "No",
     }}}
 
 

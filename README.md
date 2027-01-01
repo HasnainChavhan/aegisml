@@ -50,6 +50,23 @@ Open http://localhost:8000/ for the inference workspace, or http://localhost:800
 | POST /predict | One fictional customer inference |
 | POST /predict/batch | Bounded batch of up to 1,000 examples |
 
+### Prediction inputs
+
+Send the six features listed by `GET /model/info` to `POST /predict`. For `POST /predict/batch`, put one or more of these objects in the `customers` array.
+
+```json
+{
+  "tenure": 24,
+  "monthly_charges": 65.5,
+  "total_charges": 1572.0,
+  "contract_type": "Month-to-month",
+  "internet_service": "Fiber optic",
+  "tech_support": "No"
+}
+```
+
+Existing clients can still send `online_security`, `payment_method`, `senior_citizen`, `partner` and `dependents`. These fields are optional and do not affect predictions.
+
 Both prediction endpoints accept `"Yes"` or `"No"` for `tech_support`, the two values in the synthetic training data. Use `"internet_service": "No"` to indicate no internet access. An unsupported `tech_support` value returns HTTP 422 before inference. For a batch, the error identifies the invalid customer by its zero-based index and the entire batch is rejected.
 
 ## Deployment
